@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thẩm tra hồ sơ đo đạc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: công cụ nghiệp vụ của cán bộ địa chính — rõ ràng, chính xác, không trang trí thừa.
+   IDEA: bàn soi hồ sơ — nền tối như mặt bàn soi, giấy tờ và bản đồ đặt lên để soi, chồng xếp.
+   PICTURE: chính khay hồ sơ (ảnh scan từng trang) và bàn soi chồng bản đồ 299 lên VN-2000; bản đánh giá là tờ giấy trắng A4.
+   COLOUR and TYPE: nền biển sâu #0a2540, xanh trời #8fd3ff cho thao tác, hồng tín hiệu #ff5c8a cho cảnh báo, trắng; Be Vietnam Pro (đủ dấu tiếng Việt), 300 cho tiêu đề lớn.
+   LAYOUT: ba dải trên một trục — dải công việc cao nhất (hồ sơ → các bước), dải bản đánh giá, dải căn cứ pháp lý; dưới 600px xếp một cột. */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f2f50;--panel2:#13385f;--line:rgba(143,211,255,.20);--ink:#ffffff;--soft:#c7dcef;--mute:#8fb1cf;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ee0b5;--warn:#ffd27a;--paper:#ffffff;--paperInk:#0d1b2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--sky)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(22px,3.5vw,52px) max(4vw,14px)}
+h1{font-weight:300;font-size:clamp(34px,5.4vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-weight:500;font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h3{font-weight:600;font-size:17px;margin:18px 0 8px}
+p{margin:0 0 10px}
+.lede{color:var(--soft);max-width:68ch;margin:0}
+.mute{color:var(--mute)}
+small,.small{font-size:13px}
+.top{padding-bottom:12px;background:linear-gradient(180deg,#0c2b4b 0%,var(--bg) 100%);border-bottom:1px solid var(--line)}
+.topgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--soft);white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.chip.on .dot{background:var(--ok)}.chip.off .dot{background:var(--pink)}.chip.text .dot{background:var(--warn)}
+.steps{display:flex;gap:6px;margin-top:18px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.steps::-webkit-scrollbar{display:none}
+.steps a{flex:none;text-decoration:none;color:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:8px;min-height:40px}
+.steps a .s{width:9px;height:9px;border-radius:50%;background:transparent;border:1.5px solid var(--mute)}
+.steps a.done .s{background:var(--ok);border-color:var(--ok)}.steps a.warn .s{background:var(--warn);border-color:var(--warn)}.steps a.bad .s{background:var(--pink);border-color:var(--pink)}
+@media(min-width:900px){.navbar{position:sticky;top:0;z-index:20;background:rgba(10,37,64,.94);backdrop-filter:blur(6px)}}
+section.step{border-bottom:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.head p{color:var(--soft);max-width:72ch;margin:0}
+.grid{display:grid;gap:12px}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1000px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g6,.g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}.topgrid{grid-template-columns:minmax(0,1fr)}.chips{justify-content:flex-start}}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--soft)}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=number],select,textarea{background:#0a2340;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;color:var(--ink);width:100%}
+textarea{min-height:120px;resize:vertical;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:14px;line-height:1.45}
+select option{background:#0a2340}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;font-size:15px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--sky)}
+.btn.pri{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:600}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.act{background:var(--sky);color:#06213a;border-color:var(--sky)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.drop{border:1.5px dashed rgba(143,211,255,.55);border-radius:16px;padding:26px 18px;text-align:center;background:rgba(143,211,255,.05);cursor:pointer;display:block}
+.drop.over{background:rgba(143,211,255,.14)}
+.drop b{display:block;font-size:19px;font-weight:500;margin-bottom:4px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.pg{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pg .im{aspect-ratio:3/4;background:#fff center/contain no-repeat;position:relative}
+.pg .tag{position:absolute;left:6px;top:6px;background:rgba(10,37,64,.88);color:#fff;font-size:12px;border-radius:6px;padding:2px 7px}
+.pg .ty{position:absolute;left:6px;right:6px;bottom:6px;background:var(--sky);color:#06213a;font-size:12px;font-weight:600;border-radius:6px;padding:3px 7px;line-height:1.3}
+.pg .ty.w{background:var(--warn)}
+.pg .ctl{display:flex;gap:4px;padding:6px;flex-wrap:wrap}
+.pg .ctl .btn{flex:1 1 auto;min-height:34px;padding:4px 6px;font-size:12px}
+.empty{color:var(--mute);padding:14px 0}
+.prog{height:6px;border-radius:999px;background:rgba(143,211,255,.15);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--sky);transition:width .3s}
+.note{font-size:13px;color:var(--mute)}
+.msg{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;border:1px solid var(--line);background:rgba(143,211,255,.06)}
+.msg.bad{border-color:rgba(255,92,138,.6);background:rgba(255,92,138,.10)}
+.msg.warn{border-color:rgba(255,210,122,.55);background:rgba(255,210,122,.08)}
+.msg.ok{border-color:rgba(126,224,181,.5);background:rgba(126,224,181,.08)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+th{color:var(--soft);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.badge{display:inline-block;font-size:12px;border-radius:6px;padding:2px 8px;font-weight:600;white-space:nowrap}
+.b-ok{background:rgba(126,224,181,.18);color:var(--ok)}.b-warn{background:rgba(255,210,122,.16);color:var(--warn)}.b-bad{background:rgba(255,92,138,.18);color:#ff8fb0}.b-mute{background:rgba(143,177,207,.16);color:var(--soft)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+@media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.src{font-size:11px;color:var(--mute)}
+details.pd{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel)}
+details.pd summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.pd summary::-webkit-details-marker{display:none}
+details.pd .in{padding:0 14px 14px}
+.lt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.lt .pane{display:flex;flex-direction:column;gap:6px}
+.cv{position:relative;height:min(62vh,520px);min-height:300px;background:#071a2e;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:20px;pointer-events:none}
+.seg{display:none;gap:6px}
+.lt-over{margin-top:12px}
+@media(max-width:899px){.lt{grid-template-columns:minmax(0,1fr)}.lt .pane{display:none}.lt .pane.show{display:flex}.seg{display:flex}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.fig{position:relative;min-height:320px;background:#071a2e;border:1px solid var(--line);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.sheetwrap{background:#0d2b49;border-radius:16px;padding:clamp(10px,3vw,34px);border:1px solid var(--line)}
+.sheet{background:var(--paper);color:var(--paperInk);max-width:820px;margin:0 auto;padding:clamp(18px,5vw,64px) clamp(16px,5vw,60px);font-family:"Times New Roman","Tinos",serif;font-size:16px;line-height:1.5;box-shadow:0 18px 48px rgba(0,0,0,.35);border-radius:4px}
+.sheet h4{text-align:center;font-size:19px;margin:0 0 4px;text-transform:uppercase}
+.sheet .sub{text-align:center;font-style:italic;margin-bottom:18px;font-size:15px}
+.sheet h5{font-size:16px;margin:18px 0 6px}
+.sheet table{font-size:14.5px}
+.sheet th,.sheet td{border:1px solid #9aa7b4;padding:6px 7px;color:var(--paperInk)}
+.sheet th{background:#e8eef4;font-weight:700;font-size:14.5px}
+.sheet ul{margin:4px 0 8px;padding-left:22px}
+.sheet .li{margin:3px 0 3px 16px;text-indent:-12px}
+.sheet .nt{font-style:italic;font-size:14px;color:#334}
+.sheet .sig{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;text-align:center;font-weight:700}
+.sheet .sig i{display:block;font-weight:400;font-size:14px}
+.sheet .pill{display:inline-block;padding:2px 10px;border-radius:4px;font-weight:700;border:1.5px solid currentColor}
+.sheet .p-ok{color:#11663f}.sheet .p-warn{color:#8a5a00}.sheet .p-bad{color:#b0123f}
+.legal li{margin:6px 0;color:var(--soft)}
+.legal b{color:var(--ink);font-weight:500}
+footer.band{color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.sheet .stack td::before{color:#556}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.hide{display:none!important}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.cb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:44px}
+.cb input{width:20px;height:20px}
+.inline-in{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inline-in input{max-width:160px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div class="topgrid">
+      <div>
+        <h1>Thẩm tra hồ sơ đo đạc</h1>
+        <p class="lede">Tải file scan hồ sơ lên. Công cụ đọc từng trang, kiểm tra thành phần theo thủ tục, đối chiếu bản đồ 299 với VN-2000, xử lý số liệu đo theo Thông tư 26/2024 rồi lập bản đánh giá sơ bộ để bạn quyết định hướng xử lý.</p>
+      </div>
+      <div class="chips">
+        <span class="chip" id="aiChip"><span class="dot"></span><span id="aiText">Đang kết nối Claude…</span></span>
+        <span class="chip"><span class="dot" style="background:var(--sky)"></span>Căn cứ cập nhật <span id="kbDate"></span></span>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="navbar band" style="padding-top:8px;padding-bottom:8px">
+  <nav class="wrap steps" id="stepNav" aria-label="Các bước">
+    <a href="#ho-so" data-k="hoso"><span class="s"></span>Hồ sơ</a>
+    <a href="#doc-ho-so" data-k="doc"><span class="s"></span>Đọc hồ sơ</a>
+    <a href="#thanh-phan" data-k="tp"><span class="s"></span>Thành phần &amp; đối chiếu</a>
+    <a href="#ban-do-299" data-k="m299"><span class="s"></span>Đối chiếu 299 – VN-2000</a>
+    <a href="#so-lieu-do" data-k="sl"><span class="s"></span>Số liệu đo</a>
+    <a href="#danh-gia" data-k="dg"><span class="s"></span>Đánh giá sơ bộ</a>
+  </nav>
+</div>
+
+<main>
+<section class="step band" id="ho-so">
+  <div class="wrap">
+    <div class="head"><div><h2>Hồ sơ</h2><p>Thông tin chung và các file scan. Có thể chọn nhiều file cùng lúc; PDF nhiều trang được tách thành từng trang.</p></div></div>
+    <div class="grid g6">
+      <label class="f">Xã, phường<input type="text" id="mXa" placeholder="Ví dụ: xã Tam Dương"></label>
+      <label class="f">Khu vực (tách thửa)<select id="mKhu"><option value="nong_thon">Xã — nông thôn</option><option value="do_thi">Phường — đô thị</option></select></label>
+      <label class="f">Thủ tục<select id="mThuTuc"><option value="auto">Tự nhận diện</option></select></label>
+      <label class="f">Tỷ lệ bản đồ địa chính<select id="mTyLe"><option value="200">1:200</option><option value="500">1:500</option><option value="1000" selected>1:1.000</option><option value="2000">1:2.000</option><option value="5000">1:5.000</option><option value="10000">1:10.000</option></select></label>
+      <label class="f">Kinh tuyến trục<select id="mKtt"></select></label>
+      <label class="f">Mức đọc của Claude<select id="mMuc"><option value="can_bang">Cân bằng</option><option value="ky">Kỹ nhất (chậm hơn)</option></select></label>
+    </div>
+    <label class="drop" id="drop" style="margin-top:16px">
+      <input type="file" id="fileIn" multiple accept="application/pdf,image/jpeg,image/png,image/webp">
+      <b>Chọn hoặc thả file scan hồ sơ</b>
+      <span class="mute">PDF, JPG, PNG — đơn, Giấy chứng nhận, sổ cấp GCN, sổ mục kê, trích lục bản đồ 299, bản đồ VN-2000…</span>
+    </label>
+    <div id="loadMsg"></div>
+    <div class="tray" id="tray"></div>
+    <p class="empty" id="trayEmpty">Chưa có trang nào.</p>
+    <p class="note">Ảnh hồ sơ chỉ nằm trong trang này và được gửi cho Claude bằng tài khoản Claude của người đang dùng khi bạn bấm đọc. Công cụ không lưu lại dữ liệu sau khi đóng trang. Hồ sơ có thông tin cá nhân của người dân, cần tuân thủ quy định bảo vệ dữ liệu cá nhân của cơ quan.</p>
+  </div>
+</section>
+
+<section class="step band" id="doc-ho-so">
+  <div class="wrap">
+    <div class="head"><div><h2>Đọc hồ sơ</h2><p>Claude phân loại từng trang, chép thông tin chính và ghi dấu hiệu bất thường. Bạn sửa lại ô nào đọc sai — các bước sau dùng thông tin đã sửa.</p></div>
+      <div class="row"><button class="btn pri" id="btnRead">Claude đọc hồ sơ</button><button class="btn ghost hide" id="btnStopRead">Dừng</button></div></div>
+    <div class="prog hide" id="readProg"><i></i></div>
+    <div id="readMsg"></div>
+    <div class="panel">
+      <h3 style="margin-top:0">Thông tin chính</h3>
+      <div class="kv" id="mainInfo"></div>
+    </div>
+    <h3>Kết quả từng trang</h3>
+    <div id="pageResults"><p class="empty">Chưa đọc.</p></div>
+  </div>
+</section>
+
+<section class="step band" id="thanh-phan">
+  <div class="wrap">
+    <div class="head"><div><h2>Thành phần &amp; đối chiếu</h2><p id="tpDesc">Danh mục thành phần theo thủ tục và đối chiếu thông tin giữa các giấy tờ.</p></div>
+      <label class="f" style="min-width:260px">Thủ tục áp dụng<select id="tpThuTuc"></select></label></div>
+    <div class="scroll"><table class="stack" id="tpTable"><thead><tr><th>Thành phần hồ sơ</th><th>Yêu cầu</th><th>Tình trạng</th><th>Trang</th><th>Căn cứ</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" id="tpNote"></p>
+    <h3>Đối chiếu thông tin giữa các giấy tờ</h3>
+    <div id="crossList"><p class="empty">Chưa có dữ liệu để đối chiếu.</p></div>
+  </div>
+</section>
+
+<section class="step band" id="ban-do-299">
+  <div class="wrap">
+    <div class="head"><div><h2>Đối chiếu 299 – VN-2000</h2><p>Bàn soi: chọn điểm địa vật chung trên hai bản đồ (ngã ba đường, góc kênh mương, góc ao), công cụ nắn bản đồ 299 và chồng lên VN-2000. Vẽ thửa theo GCN trên bản đồ 299 và thửa đang sử dụng trên VN-2000 để so vị trí.</p></div></div>
+    <div class="grid g4">
+      <label class="f">Ảnh bản đồ 299<select id="src299"></select></label>
+      <label class="f">Ảnh bản đồ VN-2000<select id="srcVN"></select></label>
+      <label class="f">Thửa theo GCN/sổ 299 (tờ — thửa — m²)<input type="text" id="t299" placeholder="Ví dụ: 5 — 312 — 420"></label>
+      <label class="f">Thửa VN-2000 đang xét (tờ — thửa — m²)<input type="text" id="tVN" placeholder="Ví dụ: 21 — 88 — 436,2"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><label class="btn sm ghost">Tải ảnh 299 riêng<input type="file" id="up299" accept="image/*,application/pdf" class="hide"></label><label class="btn sm ghost">Tải ảnh VN-2000 riêng<input type="file" id="upVN" accept="image/*,application/pdf" class="hide"></label></div>
+    <div class="tools" id="ltTools">
+      <button class="btn sm act" data-mode="pan">Di chuyển</button>
+      <button class="btn sm" data-mode="pair">Điểm khớp</button>
+      <button class="btn sm" data-mode="poly299">Vẽ thửa 299</button>
+      <button class="btn sm" data-mode="polyVN">Vẽ thửa VN-2000</button>
+      <button class="btn sm" data-mode="scale">Đo tỷ lệ</button>
+      <button class="btn sm ghost" id="ltUndo">Hoàn tác</button>
+      <button class="btn sm ghost" id="ltClear">Xóa hết</button>
+      <button class="btn sm ghost" id="ltZoomIn" aria-label="Phóng to">＋</button>
+      <button class="btn sm ghost" id="ltZoomOut" aria-label="Thu nhỏ">－</button>
+      <button class="btn sm ghost" id="ltFit">Vừa khung</button>
+    </div>
+    <div class="seg" id="ltSeg"><button class="btn sm act" data-p="A">Bản đồ 299</button><button class="btn sm" data-p="B">Bản đồ VN-2000</button></div>
+    <p class="note" id="ltHint">Chọn ảnh hai bản đồ để bắt đầu.</p>
+    <div class="lt">
+      <div class="pane show" id="paneA"><div class="cv" id="cvA"><canvas></canvas><div class="ph">Bản đồ 299</div></div></div>
+      <div class="pane" id="paneB"><div class="cv" id="cvB"><canvas></canvas><div class="ph">Bản đồ VN-2000</div></div></div>
+    </div>
+    <div class="inline-in hide" id="scaleBox" style="margin-top:10px"><span class="small">Khoảng cách thực giữa 2 điểm vừa chọn trên VN-2000 (m):</span><input type="text" id="scaleVal" inputmode="decimal" placeholder="Ví dụ: 25,4"><button class="btn sm pri" id="scaleOk">Áp dụng</button></div>
+    <div class="lt-over">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">Chồng xếp</h3>
+        <div class="row"><label class="small mute" for="ltOp">Độ trong 299</label><input type="range" id="ltOp" min="0" max="100" value="55" style="width:160px"><label class="cb"><input type="checkbox" id="ltMul" checked>Hòa trộn nét</label></div></div>
+      <div class="cv" id="cvC" style="margin-top:8px"><canvas></canvas><div class="ph">Cần tối thiểu 2 cặp điểm khớp.</div></div>
+    </div>
+    <div class="stat" id="ltStats"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <label class="f">Nhận định của bạn<select id="m299Kl"><option value="">— chưa nhận định —</option><option value="phu_hop">Phù hợp — GCN cấp đúng vị trí</option><option value="lech_nho">Lệch nhỏ do sai số bản đồ 299</option><option value="nghi_sai_vi_tri">Nghi GCN cấp không đúng vị trí</option><option value="khong_du_can_cu">Chưa đủ căn cứ</option></select></label>
+      <label class="f">Ghi chú<input type="text" id="m299Note" placeholder="Ví dụ: lệch sang thửa 89 của hộ bên cạnh"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="btn299">Claude nhận định chồng xếp</button><button class="btn ghost hide" id="btnStop299">Dừng</button></div>
+    <div id="ai299"></div>
+  </div>
+</section>
+
+<section class="step band" id="so-lieu-do">
+  <div class="wrap">
+    <div class="head"><div><h2>Số liệu đo</h2><p>Dán tọa độ đỉnh thửa đo tại thực địa (mỗi dòng: tên điểm, X, Y). Nhận được VN-2000 hoặc WGS84 (vĩ độ, kinh độ). Nếu dán thêm tọa độ thửa trên bản đồ VN-2000, công cụ so cạnh và diện tích theo hạn sai Thông tư 26/2024.</p></div></div>
+    <div class="grid g2">
+      <div>
+        <label class="f">Tọa độ đo thực địa<textarea id="slDo" placeholder="1 2361800.071 556848.149&#10;2 2361820.500 556848.149&#10;3 2361820.500 556870.200&#10;4 2361800.071 556870.200"></textarea></label>
+        <div class="row" style="margin-top:6px"><label class="btn sm ghost">Mở file .txt/.csv<input type="file" id="slFile" accept=".txt,.csv,.dat,text/plain" class="hide"></label><span class="note" id="slDoInfo"></span></div>
+      </div>
+      <div>
+        <label class="f">Tọa độ thửa trên bản đồ VN-2000 (tùy chọn, cùng thứ tự đỉnh)<textarea id="slMap" placeholder="Dán tọa độ đỉnh thửa lấy từ bản đồ số"></textarea></label>
+        <div class="row" style="margin-top:6px"><label class="btn sm ghost">Mở file .txt/.csv<input type="file" id="slMapFile" accept=".txt,.csv,.dat,text/plain" class="hide"></label><span class="note" id="slMapInfo"></span></div>
+      </div>
+    </div>
+    <div class="grid g4" style="margin-top:12px">
+      <label class="f">Diện tích trên GCN (m²)<input type="text" id="slGcn" inputmode="decimal"></label>
+      <label class="f">Diện tích trên bản đồ VN-2000 (m²)<input type="text" id="slBd" inputmode="decimal" placeholder="Tự tính nếu có tọa độ bản đồ"></label>
+      <label class="f">Ranh giới thay đổi so với giấy tờ?<select id="slRanh"><option value="">Chưa rõ</option><option value="khong">Không thay đổi</option><option value="co">Có thay đổi</option></select></label>
+      <label class="f">Tranh chấp với người liền kề?<select id="slTc"><option value="">Chưa rõ</option><option value="khong">Không</option><option value="co">Có</option></select></label>
+    </div>
+    <label class="cb"><input type="checkbox" id="slNN">Đất sản xuất nông nghiệp tập trung (hạn sai cạnh × 1,2 với tỷ lệ 1:1.000, 1:2.000)</label>
+    <div class="row"><button class="btn pri" id="btnCalc">Tính và so sánh</button></div>
+    <div id="slMsg"></div>
+    <div class="grid g2 hide" id="slOut" style="margin-top:12px">
+      <div class="fig" id="slFig"><svg id="slSvg"></svg></div>
+      <div class="scroll" id="slTables"></div>
+    </div>
+    <div class="stat" id="slStats"></div>
+    <h3>Điều kiện tách thửa (QĐ 116/2025/QĐ-UBND Phú Thọ)</h3>
+    <p class="note">Nhập từng thửa dự kiến sau tách. Khu vực lấy theo lựa chọn ở bước Hồ sơ.</p>
+    <div class="scroll"><table class="stack" id="ttTable"><thead><tr><th>Thửa dự kiến</th><th>Loại đất</th><th class="n">Diện tích (m²)</th><th class="n">Cạnh giáp đường (m)</th><th class="n">Chiều sâu (m)</th><th>Kết quả</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="ttAdd">Thêm thửa</button></div>
+  </div>
+</section>
+
+<section class="step band" id="danh-gia">
+  <div class="wrap">
+    <div class="head"><div><h2>Đánh giá sơ bộ</h2><p>Tổng hợp kết quả các bước thành bản đánh giá tính chất hồ sơ, kèm đề xuất hướng xử lý và căn cứ. Chỉ để tham khảo — quyết định thuộc cán bộ có thẩm quyền.</p></div></div>
+    <label class="f">Ghi chú của bạn đưa vào đánh giá (tùy chọn)<input type="text" id="dgNote" placeholder="Ví dụ: hộ liền kề phía Đông chưa ký giáp ranh"></label>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="btnAssess">Claude lập bản đánh giá</button><button class="btn" id="btnQuick">Lập nhanh không dùng Claude</button><button class="btn ghost hide" id="btnStopAssess">Dừng</button></div>
+    <div id="dgMsg"></div>
+    <div class="sheetwrap" style="margin-top:16px"><div class="sheet" id="sheet"><p style="text-align:center;color:#667">Bản đánh giá sẽ hiện ở đây.</p></div></div>
+    <div class="row" style="margin-top:14px" id="dgActions">
+      <button class="btn" id="dlDocx" disabled>Tải Word (.docx)</button>
+      <button class="btn" id="dlHtml" disabled>Tải HTML</button>
+      <button class="btn" id="cpText" disabled>Sao chép nội dung</button>
+      <button class="btn ghost" id="dlJson">Lưu dữ liệu kiểm tra (.json)</button>
+      <label class="btn ghost">Mở dữ liệu đã lưu<input type="file" id="openJson" accept=".json,application/json" class="hide"></label>
+    </div>
+    <textarea id="cpArea" class="hide" readonly></textarea>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <h2>Căn cứ pháp lý áp dụng</h2>
+    <ul class="legal" id="legalList"></ul>
+    <h3>Lưu ý</h3>
+    <ul class="legal" id="noteList"></ul>
+  </div>
+</footer>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/proj4.js"></script>
+<script src="kb.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
